@@ -1,0 +1,95 @@
+subject_code,subject_type,display_name,portfolio
+BBC,SERVICE,BBC,Services
+BBCNEWS,SERVICE,BBC News,News
+BBCSPORT,SERVICE,BBC Sport,Sport
+BBCIPLAYER,SERVICE,BBC iPlayer,Services
+BBCTHREE,SERVICE,BBC Three,Television
+BBCEARTH,SERVICE,BBC Earth,Factual
+BBC_SCOTLAND,SERVICE,BBC Scotland,Nations
+BBCNI,SERVICE,BBC Northern Ireland,Nations
+BBCNEWSNI,SERVICE,BBC News NI,Nations
+BBCRADIO1,SERVICE,BBC Radio 1,Radio
+BBCRADIO2,SERVICE,BBC Radio 2,Radio
+BBCRADIO4,SERVICE,BBC Radio 4,Radio
+BBC1XTRA,SERVICE,BBC Radio 1Xtra,Radio
+BBC5LIVESPORT,SERVICE,BBC 5 Live Sport,Sport
+BBC6MUSIC,SERVICE,BBC Radio 6 Music,Radio
+BBCASIANNETWORK,SERVICE,BBC Asian Network,Radio
+BBCBITESIZE,SERVICE,BBC Bitesize,Education
+BBCLEARNINGENGLISH,SERVICE,BBC Learning English,Education
+CBBC,SERVICE,CBBC,Children’s
+BBCNEWSROUND,PROGRAMME,BBC Newsround,Children’s
+BBCSTRICTLY,PROGRAMME,Strictly Come Dancing,Entertainment
+BBCEASTENDERS,PROGRAMME,EastEnders,Drama
+DOCTORWHO,PROGRAMME,Doctor Who,Drama
+BBCEUROVISION,PROGRAMME,BBC Eurovision,Music
+BBCGLADIATORS,PROGRAMME,Gladiators,Entertainment
+BBCNEWSARABIC,SERVICE,BBC News Arabic,World Service
+BBCNEWSAZERI,SERVICE,BBC News Azerbaijani,World Service
+BBCNEWSAMHARIC,SERVICE,BBC News Amharic,World Service
+BBCNEWSBANGLA,SERVICE,BBC News Bangla,World Service
+BBCNEWSBRASIL,SERVICE,BBC News Brasil,World Service
+BBCNEWSBURMESE,SERVICE,BBC News Burmese,World Service
+BBCNEWSINDONESIA,SERVICE,BBC News Indonesia,World Service
+BBCNEWSJAPAN,SERVICE,BBC News Japan,World Service
+BBCNEWSMUNDO,SERVICE,BBC News Mundo,World Service
+BBCNEWSPIDGIN,SERVICE,BBC News Pidgin,World Service
+BBCNEWSRUSSIAN,SERVICE,BBC News Russian,World Service
+BBCNEWSSOMALI,SERVICE,BBC News Somali,World Service
+BBCNEWSSWAHILI,SERVICE,BBC News Swahili,World Service
+BBCNEWSUKRAINIAN,SERVICE,BBC News Ukrainian,World Service
+BBCURDU,SERVICE,BBC News Urdu,World Service
+BBCNEWSUZBEK,SERVICE,BBC News Uzbek,World Service
+BBCSTUDIOS,SERVICE,BBC Studios,Services
+BBCHINDI,SERVICE,BBC News Hindi,World Service
+BBCFOOTBALL,SERVICE,BBC Football,Sport
+BBCSCOTTISHFOOTBALL,SERVICE,BBC Scottish Football,Sport
+BBCCOMEDYGREATS,SERVICE,BBC Comedy Greats,Entertainment
+BBCMUSIC,SERVICE,BBC Music,Music
+BBCARCHIVE,SERVICE,BBC Archive,Factual
+BBCCYMRUWALES,SERVICE,BBC Cymru Wales,Nations
+CBEEBIES,SERVICE,CBeebies,Children’s
+BLUEPETER,PROGRAMME,Blue Peter,Children’s
+BBCEARTHKIDS,SERVICE,BBC Earth Kids,Children’s
+BBCTEACH,SERVICE,BBC Bitesize for Teachers,Education
+BBCSOUNDS,SERVICE,BBC Sounds,Radio
+BBCNEWSTURKCE,SERVICE,BBC News Türkçe,World Service
+BBCAFRICA,SERVICE,BBC News Africa,World Service
+BBCNEWSAFRIQUE,SERVICE,BBC News Afrique,World Service
+BBCHAUSAOFFICIAL,SERVICE,BBC News Hausa,World Service
+BBCNEWSTAMIL,SERVICE,BBC News Tamil,World Service
+BBCTHAI,SERVICE,BBC News Thai,World Service
+BBCNEWSCHINESE,SERVICE,BBC News Chinese,World Service
+BBCPOLITICS,SERVICE,BBC Politics,News
+BBCWORLDSERVICE,SERVICE,BBC World Service,World Service
+TOPGEAR,PROGRAMME,Top Gear,Entertainment
+BBCEARTHSCIENCE,SERVICE,BBC Earth Science,Factual
+SAMPLE_01,PERSON,Sample Person 01,Radio 1
+SAMPLE_02,PERSON,Sample Person 02,Radio 1
+SAMPLE_03,PERSON,Sample Person 03,Radio 1
+SAMPLE_04,PERSON,Sample Person 04,Radio 1
+SAMPLE_05,PERSON,Sample Person 05,Radio 1
+SAMPLE_06,PERSON,Sample Person 06,Radio 2
+SAMPLE_07,PERSON,Sample Person 07,Radio 2
+SAMPLE_08,PERSON,Sample Person 08,Radio 2
+SAMPLE_09,PERSON,Sample Person 09,Radio 2
+SAMPLE_10,PERSON,Sample Person 10,University Challenge
+SAMPLE_11,PERSON,Sample Person 11,BBC Sport
+SAMPLE_12,PERSON,Sample Person 12,Newsround
+SAMPLE_13,PERSON,Sample Person 13,CBeebies
+SAMPLE_14,PERSON,Sample Person 14,CBBC
+SAMPLE_15,PERSON,Sample Person 15,Blue Peter
+SAMPLE_16,PERSON,Sample Person 16,Strictly Come Dancing
+SAMPLE_17,PERSON,Sample Person 17,Strictly Come Dancing
+SAMPLE_18,PERSON,Sample Person 18,Strictly Come Dancing
+SAMPLE_19,PERSON,Sample Person 19,Strictly Come Dancing
+SAMPLE_20,PERSON,Sample Person 20,Strictly Come Dancing
+SAMPLE_21,PERSON,Sample Person 21,EastEnders
+SAMPLE_22,PERSON,Sample Person 22,EastEnders
+SAMPLE_23,PERSON,Sample Person 23,Gladiators
+SAMPLE_24,PERSON,Sample Person 24,Michael McIntyre’s Big Show
+SAMPLE_25,PERSON,Sample Person 25,Sort Your Life Out
+SAMPLE_26,PERSON,Sample Person 26,BBC Three documentaries
+SAMPLE_27,PERSON,Sample Person 27,BBC documentaries
+SAMPLE_28,PERSON,Sample Person 28,Would I Lie to You?
+PROTECTED_PERSON,PERSON,Protected Person,Acting

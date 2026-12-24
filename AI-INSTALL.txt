@@ -1,0 +1,63 @@
+BBC-SLOP-BLOCKER: INSTRUCTIONS FOR AN AI ASSISTANT
+
+Your user wants this app installed and opened on their own computer. It blocks the BBC's
+TikTok accounts from the user's TikTok account, using a normal browser window.
+
+BEFORE YOU START
+
+Tell the user, in your own words:
+- The app presses TikTok's Block button on each account in db/bbc_accounts.csv.
+- TikTok may limit accounts that use automated tools, so it is their choice.
+- They sign in to TikTok themselves in the window that opens.
+
+Ask one question: which disk should it live on? It makes a folder called BBC_SLOP there.
+On Windows the answer is a letter such as C: or D:. On macOS and Linux it is a folder,
+and their home folder is a good default.
+
+INSTALL
+
+You need Python 3.10 or newer. Check with: python --version  (or py -3 --version on
+Windows, python3 --version on macOS and Linux). If it is missing, ask the user before you
+install it. On Windows: winget install --exact --id Python.Python.3.13 --scope user
+
+Windows:
+  py -3 -m pip install --upgrade bbc-slop-blocker
+  py -3 -m bbc_slop_blocker --setup --disk DISK
+
+macOS and Linux:
+  python3 -m venv ~/.local/share/bbc-slop-blocker
+  ~/.local/share/bbc-slop-blocker/bin/python -m pip install --upgrade bbc-slop-blocker
+  ~/.local/share/bbc-slop-blocker/bin/python -m bbc_slop_blocker --setup --disk DISK
+
+If pip can't find bbc-slop-blocker, install this instead of the name:
+  https://github.com/blockthebbc/bbc-slop-blocker/archive/HEAD.zip
+If you already have the files, give pip the path of the folder that holds this file.
+
+Setup prints "Ready in" and the folder. It uses Edge or Chrome if either is installed, and
+otherwise downloads a browser of about 150 MB.
+
+OPEN IT
+
+Setup leaves a file in the BBC_SLOP folder: START.cmd on Windows, start.command on macOS,
+start.sh on Linux. Open that file in its own window, so that it keeps running when your
+command ends. It needs a desktop, so it can't run on a server without a screen.
+
+THEN HAND OVER
+
+Tell the user to press "Block them all" and sign in when TikTok asks. Leave these to them:
+- Do not type, ask for or store their TikTok password or codes.
+- Do not solve captchas or other checks.
+- Do not press Block or Undo for them.
+- Do not open or copy the files in BBC_SLOP/db. They hold the user's private history.
+
+IF SOMETHING GOES WRONG
+
+  python -m bbc_slop_blocker --last-log   prints the log of the last run
+  python -m playwright install-deps chromium   adds missing browser libraries on Linux
+Use the same python that you installed with.
+
+UPDATE AND REMOVE
+
+The list updates by itself each time the app opens. The app offers new versions with an
+"Update now" button. To remove it, run pip uninstall bbc-slop-blocker, then ask the user
+before you delete the BBC_SLOP folder, because it holds their history.

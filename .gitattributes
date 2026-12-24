@@ -1,0 +1,5 @@
+*.cmd text eol=crlf
+*.sh text eol=lf
+*.py text eol=lf
+*.sql text eol=lf
+*.csv text eol=lf

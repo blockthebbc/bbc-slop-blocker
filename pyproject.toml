@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bbc-slop-blocker"
+dynamic = ["version"]
+description = "Blocks the BBC's TikTok accounts from your own account, from your own computer."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["playwright==1.62.0"]
+
+[project.scripts]
+bbc-slop-blocker = "bbc_slop_blocker.__main__:run"
+
+[tool.setuptools]
+packages = ["bbc_slop_blocker", "bbc_slop_blocker.data"]
+
+[tool.setuptools.package-dir]
+bbc_slop_blocker = "bbc_slop_blocker"
+"bbc_slop_blocker.data" = "db"
+
+[tool.setuptools.dynamic]
+version = { file = "bbc_slop_blocker/VERSION" }
+
+[tool.setuptools.package-data]
+bbc_slop_blocker = ["VERSION", "*.html", "*.css", "*.js", "sql/*.sql"]
+"bbc_slop_blocker.data" = ["*.csv"]

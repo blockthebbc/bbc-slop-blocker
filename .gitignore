@@ -1,0 +1,15 @@
+*.db
+*.db-*
+*.sqlite*
+*.zip
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.DS_Store
+*.key
+state/
+*.lock
+build/
+dist/
+*.egg-info/

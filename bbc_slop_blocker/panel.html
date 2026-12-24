@@ -1,0 +1,2239 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
+  />
+  <title>BBC Slop Blocker • Local worker</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    body {
+      margin: 0;
+      background: #101215;
+      color: #f2f4f2;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    main {
+      width: min(100%, 650px);
+    }
+    header,
+    footer,
+    .line,
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header,
+    footer {
+      font:
+        600 12px/1.6 ui-monospace,
+        monospace;
+      letter-spacing: 0.08em;
+      color: #b5babe;
+    }
+    header {
+      padding-bottom: 20px;
+      border-bottom: 1px solid #34383d;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #fff;
+    }
+    svg {
+      color: #c4f77a;
+    }
+    h1 {
+      letter-spacing: -0.055em;
+      font-size: clamp(32px, 5vw, 54px);
+      line-height: 1.06;
+      margin: 39px 0 12px;
+      font-weight: 720;
+    }
+    p {
+      margin: 0 0 27px;
+      color: #c5c7cb;
+      max-width: 61ch;
+    }
+    b,
+    strong {
+      color: #f1f4f4;
+    }
+    label {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      border: 1px solid #3b4149;
+      padding: 15px 19px;
+      cursor: pointer;
+    }
+    label:first-of-type {
+      border-radius: 14px 14px 0 0;
+    }
+    label + label {
+      margin-top: -1px;
+    }
+    label:last-of-type {
+      border-radius: 0 0 14px 14px;
+    }
+    #account {
+      overflow-wrap: anywhere;
+      color: #c4f77a;
+      font-size: 22px;
+    }
+    #signal.waiting {
+      color: #ffcf8b;
+    }
+    #verifyBox {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      border: 1px solid #635035;
+      background: #261e14;
+      color: #ffddaa;
+      border-radius: 13px;
+      padding: 13px 16px;
+      margin: 12px 0;
+    }
+    #verifyBox button {
+      flex: none;
+      color: #231b0b;
+      background: #ffcf8b;
+      border: 0;
+    }
+    #verifyBox span {
+      font-size: 15px;
+    }
+    #tabStrip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 0;
+      margin: 8px 0;
+      border-block: 1px solid #31373a;
+      font: 500 13px var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: #bec8ca;
+    }
+    #tabStrip strong {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font: 600 14px system-ui;
+    }
+    #tabStrip b {
+      color: var(--lime);
+      font: 650 21px var(--mono);
+    }
+    #tabStrip svg {
+      width: 19px;
+      height: 19px;
+    }
+    @media (max-width: 500px) {
+      #verifyBox {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+    }
+    label:has(input:checked) {
+      background: #202923;
+      border-color: #7f9e5c;
+      position: relative;
+    }
+    input {
+      accent-color: #bdfb6c;
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      margin: 0;
+    }
+    small {
+      display: block;
+      color: #bfc4c8;
+      font-size: 14px;
+    }
+    .actions {
+      margin-top: 23px;
+    }
+    button {
+      border: 1px solid #494f54;
+      border-radius: 10px;
+      color: #f3f5f7;
+      background: #202327;
+      padding: 15px 12px;
+      font: 650 17px system-ui;
+      cursor: pointer;
+      flex: 1;
+    }
+    button.main {
+      background: #c4f77a;
+      color: #13200c;
+      border-color: #c4f77a;
+      flex: 1.35;
+    }
+    button:hover {
+      filter: brightness(1.13);
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+    footer {
+      margin-top: 30px;
+      letter-spacing: 0;
+      font-weight: 500;
+      border-top: 1px solid #34383d;
+      padding-top: 18px;
+      flex-wrap: wrap;
+    }
+    #notes {
+      max-height: 180px;
+      overflow: auto;
+      overflow-wrap: anywhere;
+      font: 14px/1.8 monospace;
+      color: #c3cbd0;
+      padding: 4px 0;
+    }
+    #history {
+      border-top: 1px solid #34383d;
+      margin-top: 20px;
+      padding-top: 15px;
+    }
+    #history summary {
+      cursor: pointer;
+      color: #d3d8db;
+      font-weight: 600;
+    }
+    #history button {
+      margin-top: 12px;
+      font-size: 14px;
+      padding: 9px 18px;
+    }
+    #saveState {
+      margin-top: 5px;
+      font-size: 13px;
+    }
+    #saveState.warning {
+      color: #ffca88;
+    }
+    #copyStatus {
+      color: #c4f77a;
+      font-size: 14px;
+      margin-top: 8px;
+    }
+    .logText {
+      display: block;
+      margin-top: 12px;
+      width: 100%;
+      height: 195px;
+      resize: vertical;
+      background: #16191d;
+      border: 1px solid #484d54;
+      padding: 12px;
+      color: #e0e5e9;
+      font: 13px/1.55 monospace;
+      border-radius: 8px;
+    }
+    button:focus-visible,
+    summary:focus-visible,
+    .logText:focus {
+      outline: 2px solid #c4f77a;
+      outline-offset: 3px;
+    }
+    #totals {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 15px 0;
+      margin: 10px 0;
+      border-block: 1px solid #35383d;
+    }
+    #totals b {
+      display: block;
+      font-size: 30px;
+    }
+    #totals div {
+      font-size: 13px;
+      color: #c5c7cb;
+    }
+    #alert {
+      color: #ffca88;
+      overflow-wrap: anywhere;
+    }
+    #logout {
+      margin: 17px 0 0;
+    }
+    @media (max-width: 460px) {
+      body {
+        padding: 14px;
+      }
+      .actions {
+        flex-direction: column;
+      }
+      button {
+        width: 100%;
+      }
+      #totals {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    :root {
+      --lime: #c1ff63;
+      --muted: #a0a8b2;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+      color-scheme: dark;
+    }
+    body {
+      background: radial-gradient(ellipse at 50% -30%, #27322480, transparent 66%), #0a0c0f;
+    }
+    main {
+      width: min(100%, 860px);
+      min-width: 0;
+    }
+    #work h1 {
+      margin: 21px 0 10px;
+      letter-spacing: -0.05em;
+      font-size: clamp(33px, 5.7vw, 48px);
+    }
+    #work #info {
+      font-size: 15px;
+      margin-bottom: 14px;
+    }
+    #work #info:empty,
+    #copyStatus:empty,
+    #saveState:empty,
+    #logout:empty {
+      display: none;
+    }
+    #signal {
+      display: inline-flex;
+      gap: 7px;
+      align-items: center;
+      letter-spacing: 0.08em;
+      font: 600 12px var(--mono);
+    }
+    #signal::before {
+      content: "";
+      display: block;
+      height: 7px;
+      width: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    #signal.live {
+      color: var(--lime);
+    }
+    #signal.live::before {
+      box-shadow: 0 0 11px #bcff5c90;
+      animation: pulse 1.35s infinite;
+    }
+    @keyframes pulse {
+      50% {
+        opacity: 0.4;
+      }
+    }
+    #meter {
+      margin-top: 17px;
+      font-variant-numeric: tabular-nums;
+    }
+    #overall {
+      position: relative;
+      isolation: isolate;
+      background: linear-gradient(105deg, #1e2622, #14191a);
+      border: 1px solid #384035;
+      border-radius: 18px;
+      overflow: hidden;
+      padding: 21px 24px;
+    }
+    #overall::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      opacity: 0.2;
+      background: radial-gradient(#97bd7f 0.75px, transparent 0.9px) 0 0 / 8px 8px;
+      mask-image: linear-gradient(100deg, transparent 24%, black 70%, transparent 94%);
+    }
+    #bigNumbers {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    #progressLabel,
+    #times label,
+    .mini,
+    #meta,
+    #groups h2 {
+      font: 600 11px/1.4 var(--mono);
+      text-transform: uppercase;
+      color: #b2bdbb;
+      letter-spacing: 0.09em;
+    }
+    #count {
+      font-size: clamp(39px, 6vw, 58px);
+      font-weight: 720;
+      line-height: 1.08;
+      letter-spacing: -0.055em;
+    }
+    #count span {
+      color: #88948c;
+      font-size: 0.55em;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      margin-left: 7px;
+    }
+    #eta {
+      display: block;
+      color: var(--lime);
+      font: 600 clamp(22px, 4.5vw, 33px)/1.3 var(--mono);
+      letter-spacing: -0.045em;
+    }
+    #times {
+      text-align: right;
+    }
+    #overallBar,
+    .track {
+      height: 7px;
+      overflow: hidden;
+      background: #303739;
+      border-radius: 20px;
+      position: relative;
+    }
+    #overallBar {
+      height: 11px;
+      background: #39413d;
+      margin: 15px 0 10px;
+    }
+    .track i,
+    #overallBar i {
+      display: block;
+      background: var(--color, var(--lime));
+      border-radius: inherit;
+      height: 100%;
+      width: 0;
+      transition: width 0.4s cubic-bezier(0.17, 0.6, 0.42, 1);
+    }
+    #overallBar i {
+      background: linear-gradient(90deg, #7ae788, var(--lime));
+    }
+    .active #overallBar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(105deg, transparent 30%, #ffffff36, transparent 70%);
+      animation: move 2s linear infinite;
+    }
+    @keyframes move {
+      from {
+        transform: translateX(-100%);
+      }
+      to {
+        transform: translateX(100%);
+      }
+    }
+    #meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 12px;
+    }
+    #percent {
+      color: var(--lime);
+    }
+    #totals {
+      margin-top: 13px;
+      gap: 6px;
+      border: 0;
+      padding: 0;
+    }
+    #totals div {
+      background: #161a1f;
+      border-radius: 11px;
+      padding: 10px 15px;
+      color: var(--muted);
+    }
+    #totals b {
+      font-size: 25px;
+      line-height: 1.2;
+    }
+    #totals div:first-child b {
+      color: var(--lime);
+    }
+    #totals b.issue {
+      color: #ffc380;
+    }
+    #activity {
+      margin-top: 16px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    #activity summary {
+      cursor: pointer;
+    }
+    #log {
+      margin-top: 12px;
+      border: 1px solid #2b3036;
+      border-radius: 13px;
+      padding: 10px 14px;
+      background: #12161a;
+    }
+    #logNow {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+      color: var(--lime);
+    }
+    #logCount {
+      font: 600 13px var(--mono);
+      white-space: nowrap;
+    }
+    #logList,
+    #logDone details > div {
+      max-height: 300px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+    #logList {
+      margin-top: 6px;
+    }
+    .result {
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+      padding: 3px 0;
+      font-size: 14px;
+      border-bottom: 1px solid #1e2328;
+      white-space: nowrap;
+    }
+    .result strong {
+      font-weight: 570;
+      flex: none;
+    }
+    .result em {
+      font-style: normal;
+      flex: none;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .result.changed em {
+      color: var(--lime);
+    }
+    .result.pending em,
+    .result.failed em,
+    .result.uncertain em {
+      color: #ffc380;
+    }
+    .result span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    #logDone {
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+    #logDone summary {
+      cursor: pointer;
+      padding: 4px 0;
+      font-size: 14px;
+      border-top: 1px solid #23272d;
+    }
+    #logDone summary b {
+      float: right;
+      font: 600 12px/1.8 var(--mono);
+      color: var(--muted);
+    }
+    #logNext {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+      max-width: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #logNext:empty,
+    #logList:empty {
+      display: none;
+    }
+    #work .actions {
+      margin-top: 15px;
+    }
+    #work button {
+      padding: 12px;
+      font-size: 15px;
+    }
+    #alert:not(:empty) {
+      margin: 12px 0;
+    }
+    #work #stop {
+      background: transparent;
+      color: #c2c9cf;
+    }
+    header,
+    footer {
+      padding-block: 10px;
+    }
+    footer {
+      margin-top: 16px;
+      font: 500 11px/1.5 var(--mono);
+    }
+    @media (max-height: 820px) and (min-width: 600px) {
+      body {
+        padding: 8px 22px;
+      }
+      #work h1 {
+        font-size: 37px;
+        margin: 12px 0 6px;
+      }
+      #meter {
+        margin-top: 10px;
+      }
+      #overall {
+        padding: 15px 20px;
+      }
+      #count {
+        font-size: 44px;
+      }
+      #totals div {
+        padding: 7px 12px;
+      }
+      #activity,
+      #work .actions,
+      footer {
+        margin-top: 11px;
+      }
+    }
+    @media (max-width: 580px) {
+      body {
+        padding: 15px;
+      }
+      header {
+        font-size: 10px;
+        letter-spacing: 0;
+      }
+      #signal {
+        font-size: 10px;
+      }
+      .brand {
+        gap: 5px;
+      }
+      .brand svg {
+        width: 23px;
+      }
+      #overall {
+        padding: 16px;
+      }
+      #meta {
+        font-size: 11px;
+      }
+      #totals {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      #totals div {
+        padding: 8px 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      #totals b {
+        font-size: 20px;
+      }
+      #copy,
+      #done,
+      #stop {
+        width: 100%;
+      }
+      footer {
+        font-size: 10px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+    #activityPulse {
+      display: flex;
+      gap: 11px;
+      align-items: center;
+      color: var(--lime);
+      margin: 10px 0 0;
+    }
+    #activeCount {
+      color: #bac3bc;
+      font: 500 12px var(--mono);
+    }
+    #lights {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 26px;
+    }
+    #lights i {
+      height: 6px;
+      width: 3px;
+      border-radius: 2px;
+      background: #394339;
+    }
+    #lights i.on {
+      height: 22px;
+      background: var(--lime);
+      animation: volume 0.95s ease-in-out infinite alternate;
+      animation-delay: var(--delay);
+      box-shadow: 0 0 8px #adff4f3d;
+    }
+    @keyframes volume {
+      0% {
+        transform: scaleY(0.18);
+        opacity: 0.35;
+      }
+      100% {
+        transform: scaleY(1);
+        opacity: 1;
+      }
+    }
+    @media (max-width: 520px) {
+      #activityPulse {
+        display: grid;
+        gap: 0;
+        justify-items: end;
+        margin: 0;
+      }
+      #lights i {
+        width: 2px;
+      }
+      #activeCount {
+        font-size: 11px;
+      }
+    }
+    #stopped {
+      border: 2px solid #ff5a5a;
+      background: #3a0f12;
+      border-radius: 13px;
+      padding: 16px 20px;
+      margin: 12px 0;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 4px 22px;
+      align-items: center;
+    }
+    #stopped strong {
+      color: #ff6b6b;
+      font-size: 34px;
+      letter-spacing: -0.03em;
+    }
+    #stopped p {
+      margin: 0;
+      font-size: 18px;
+      color: #fff;
+      max-width: none;
+    }
+    #stopped small {
+      grid-area: 2/2;
+    }
+    #stopped button {
+      grid-area: 1/3/3/4;
+      padding: 14px 26px !important;
+    }
+    @media (max-width: 640px) {
+      #stopped {
+        grid-template-columns: 1fr;
+      }
+      #stopped small,
+      #stopped button {
+        grid-area: auto;
+      }
+    }
+    #holdBox {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      column-gap: 18px;
+      align-items: center;
+      border: 2px solid #ffb04a;
+      background: #33230f;
+      color: #ffddaa;
+      border-radius: 13px;
+      padding: 15px 17px;
+      margin: 12px 0;
+    }
+    #holdBox[hidden] {
+      display: none;
+    }
+    #holdLeft {
+      grid-row: 1/3;
+      font: 700 40px/1 var(--mono);
+      color: #ffc470;
+      letter-spacing: -0.04em;
+    }
+    #holdBox p {
+      color: #ffe6c4;
+      margin: 5px 0 12px;
+      font-size: 15px;
+    }
+    #holdBox .actions {
+      margin: 0;
+    }
+    #liveView {
+      margin-top: 16px;
+    }
+    #liveView h2 {
+      font: 600 11px/1.4 var(--mono);
+      text-transform: uppercase;
+      color: #b2bdbb;
+      letter-spacing: 0.09em;
+      margin: 0 0 8px;
+    }
+    #tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      gap: 9px;
+    }
+    .tile {
+      border: 1px solid #31373a;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #161a1f;
+      min-width: 0;
+    }
+    .tile img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1280/860;
+      object-fit: cover;
+      object-position: top left;
+      background: #0c0e11;
+    }
+    .tile div {
+      padding: 7px 9px;
+      font: 500 12px/1.4 var(--mono);
+      overflow-wrap: anywhere;
+    }
+    .tile[hidden] {
+      display: none;
+    }
+    .tile small {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      color: #c9d0d2;
+      font-size: 11px;
+      line-height: 1.3;
+      margin-top: 2px;
+    }
+    .tile small:empty {
+      display: none;
+    }
+    .tile b {
+      display: block;
+    }
+    .tile span {
+      color: var(--muted);
+    }
+    .tile.good {
+      border-color: #6f9a3f;
+    }
+    .tile.good span {
+      color: var(--lime);
+    }
+    .tile.bad {
+      border-color: #8a5c39;
+    }
+    .tile.bad span {
+      color: #ffc380;
+    }
+    .tile.busy {
+      border-color: #4f7f92;
+    }
+    .tile.needs {
+      border-color: #ffcf8b;
+      box-shadow: 0 0 0 1px #ffcf8b;
+    }
+    .tile.needs span {
+      color: #ffcf8b;
+    }
+    #work button.tile.needs {
+      cursor: pointer;
+    }
+    .check {
+      border: 0 !important;
+      padding: 4px 0 !important;
+      margin: 0 !important;
+      background: none !important;
+      border-radius: 0 !important;
+    }
+    main:has(#start:not([hidden])) {
+      width: min(100%, 680px);
+    }
+    main:has(#work:not([hidden])) {
+      width: min(100%, 1240px);
+    }
+    #work button.tile:disabled {
+      opacity: 1;
+      cursor: default;
+    }
+    #work button.tile {
+      padding: 0;
+      text-align: left;
+      font-size: inherit;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    #liveView {
+      margin-top: 12px;
+    }
+    @media (min-width: 1000px) {
+      #runGrid:has(#liveView:not([hidden])) {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        gap: 22px;
+        align-items: start;
+      }
+      #runGrid #tiles {
+        max-height: calc(100dvh - 300px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+      }
+      #runGrid #meter {
+        margin-top: 12px;
+      }
+      #holdBox:not([hidden]) ~ #runGrid #tiles {
+        max-height: calc(100dvh - 385px);
+      }
+      #tiles:has(.tile:nth-child(7):not([hidden])) {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 7px;
+      }
+      #tiles:has(.tile:nth-child(7):not([hidden])) .tile div {
+        padding: 4px 6px;
+        font-size: 11px;
+        line-height: 1.3;
+        height: 66px;
+        overflow: hidden;
+      }
+      #runGrid #overall {
+        padding: 12px 18px;
+      }
+      #runGrid #count {
+        font-size: 38px;
+      }
+      #runGrid #eta {
+        font-size: 22px;
+      }
+      #runGrid #totals {
+        margin-top: 8px;
+      }
+      #runGrid #totals div {
+        padding: 5px 11px;
+      }
+      #runGrid #log {
+        display: flex;
+        flex-direction: column;
+        height: max(150px, calc(100dvh - 495px));
+        margin-top: 8px;
+      }
+      #holdBox:not([hidden]) ~ #runGrid #log {
+        height: max(120px, calc(100dvh - 580px));
+      }
+      #runGrid #log:has(~ #activity[open]) {
+        height: max(110px, calc(100dvh - 595px));
+      }
+      #runGrid #logList {
+        flex: 1 1 0;
+        min-height: 56px;
+        max-height: none;
+      }
+      #runGrid #logDone {
+        flex: 0 1 auto;
+        min-height: 0;
+        max-height: 42%;
+      }
+      #runGrid #logDone details > div {
+        max-height: 150px;
+      }
+      #runGrid #log.finished #logDone {
+        flex: 1;
+        max-height: none;
+      }
+      #runGrid #log.finished #logList {
+        display: none;
+      }
+      #runGrid #notes {
+        max-height: 80px;
+      }
+      #work #runHeader h1 {
+        font-size: 30px;
+        margin: 8px 0 4px;
+      }
+      #runGrid #activity {
+        margin-top: 8px;
+      }
+      main:has(#work:not([hidden])) > :is(footer, header) {
+        display: none;
+      }
+      #work #info {
+        margin-bottom: 8px;
+      }
+      #work #tabStrip {
+        padding: 4px 0;
+        margin: 4px 0;
+      }
+      #work #holdBox {
+        padding: 9px 14px;
+        margin: 8px 0;
+      }
+      #work #holdBox p {
+        margin: 2px 0 0;
+        font-size: 14px;
+        max-width: none;
+      }
+      #work #runHeader {
+        min-height: 44px;
+      }
+      #accountNote {
+        flex: 1;
+        padding-left: 18px;
+      }
+    }
+    @media (min-width: 1000px) and (max-height: 700px) {
+      #work #info,
+      #work #tabStrip {
+        display: none;
+      }
+      #runGrid #liveView,
+      #runGrid #meter {
+        margin-top: 6px;
+      }
+      #runGrid #overallBar {
+        margin: 8px 0 6px;
+      }
+      #runGrid #overall {
+        padding: 8px 16px;
+      }
+      main:has(#work:not([hidden])) #mainNav button {
+        padding-block: 6px;
+      }
+      #runGrid #notes {
+        max-height: 52px;
+      }
+      #runGrid #tiles {
+        max-height: calc(100dvh - 190px);
+      }
+      #work .actions {
+        margin-top: 8px;
+      }
+      #work .actions button {
+        padding: 9px;
+      }
+    }
+    #start h1 {
+      font-size: 34px;
+      margin: 16px 0 4px;
+    }
+    #start #hint {
+      font-size: 17px;
+      margin-bottom: 14px;
+      max-width: none;
+    }
+    #start #hint b {
+      color: var(--lime);
+      font-size: 26px;
+      letter-spacing: -0.03em;
+    }
+    #start h2 {
+      font: 600 11px/1.4 var(--mono);
+      text-transform: uppercase;
+      color: #b2bdbb;
+      letter-spacing: 0.09em;
+      margin: 0 0 8px;
+    }
+    #start label {
+      padding: 12px 16px;
+    }
+    #start small {
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    #start .actions {
+      margin-top: 16px;
+    }
+    #start .actions button {
+      padding: 13px 12px;
+    }
+    #start #signOut {
+      flex: 0.8;
+    }
+    #start #history {
+      margin-top: 14px;
+      padding-top: 10px;
+    }
+    #signState:empty {
+      display: none;
+    }
+    #accountNote {
+      color: var(--lime);
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+    #work #logout {
+      font-size: 15px;
+      color: #f1f4f4;
+      margin-top: 8px;
+    }
+    #start ~ footer {
+      margin-top: 12px;
+    }
+    @media (min-width: 800px) and (max-height: 640px) {
+      main:has(#start:not([hidden])) > header {
+        padding-block: 4px;
+      }
+      main:has(#start:not([hidden])) #mainNav button {
+        padding-block: 8px;
+      }
+      #start h1 {
+        font-size: 28px;
+        margin-top: 10px;
+      }
+      #start #hint {
+        margin-bottom: 10px;
+      }
+      main:has(#start:not([hidden])) > footer {
+        display: none;
+      }
+    }
+    #newOnes {
+      border: 1px solid #55664a;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+    }
+    #start #newOnes h2 {
+      color: var(--lime);
+      margin-bottom: 6px;
+    }
+    #newList {
+      max-height: 24vh;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+    #newer {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      color: #ffddaa;
+    }
+    #newer[hidden] {
+      display: none;
+    }
+    #newer button {
+      flex: none;
+      width: auto;
+      padding: 8px 14px;
+      font-size: 14px;
+    }
+    #listNote:empty {
+      display: none;
+    }
+    #listNote {
+      display: block;
+      margin-top: 8px;
+    }
+  </style>
+  <main>
+    <header>
+      <div class="brand">
+        <svg
+          viewBox="0 0 32 32"
+          width="29"
+          height="29"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3.5"
+        >
+          <circle cx="16" cy="16" r="13" />
+          <path d="M7 25 25 7" />
+        </svg>
+        BBC-SLOP-BLOCKER
+      </div>
+      <span id="signal">TIKTOK / LOCAL</span>
+    </header>
+    <nav id="mainNav" aria-label="Workspace" hidden>
+      <button id="blockerTab" aria-pressed="true" onclick="showManager(false)">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M6 18 18 6" /></svg
+        >Blocker <span id="liveMini"></span>
+      </button>
+      <button id="managementTab" aria-pressed="false" onclick="showManager(true)">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        >
+          <path d="M3 5h13M3 12h9M3 19h9M18 11v9M14 15.5h8" /></svg
+        >Manage list
+      </button>
+    </nav>
+    <section id="management" hidden>
+      <form id="seekForm" role="search">
+        <label for="seek">Search TikTok</label>
+        <input
+          id="seek"
+          type="search"
+          maxlength="100"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Type any name and press Enter. Real profiles come back from TikTok"
+        />
+        <button type="submit" id="seekButton">Search TikTok</button>
+      </form>
+      <form id="addForm">
+        <textarea
+          id="paste"
+          rows="2"
+          autocomplete="off"
+          spellcheck="false"
+          autocapitalize="none"
+          aria-label="Accounts to add"
+          placeholder="Paste @handles or TikTok links here, as many as you like, in any order"
+        ></textarea>
+        <div id="addSide">
+          <select id="addKind" aria-label="Category for these, optional"></select>
+          <input
+            id="addReason"
+            maxlength="200"
+            autocomplete="off"
+            aria-label="Reason, optional"
+            placeholder="Reason (optional)"
+          />
+          <button type="submit" class="main" id="addButton">Add to list</button>
+        </div>
+      </form>
+      <div id="managerNotice" role="status" aria-live="polite">
+        <span id="managerStatus"></span><span id="noticeActions"></span
+        ><button id="undoChange" hidden>Undo</button>
+      </div>
+      <div id="finder">
+        <input
+          id="filter"
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Filter my list"
+          placeholder="Filter my list"
+        />
+        <div id="chips" role="group" aria-label="Show"></div>
+        <button type="button" id="openPublish" hidden>Publish list</button>
+      </div>
+      <div id="bulk">
+        <label><input type="checkbox" id="pickAll" /> <span id="rowCount"></span></label>
+        <span id="bulkActions" hidden
+          ><select id="bulkKind" aria-label="Move the ticked ones to a category"></select
+          ><select id="bulkLevel" aria-label="Set the block for the ticked ones">
+            <option value="">Set block…</option>
+            <option value="full">Full block</option>
+            <option value="optional">Outside company</option></select
+          ><button id="bulkRemove"></button
+        ></span>
+      </div>
+      <div id="profileList" role="region" aria-label="Accounts" tabindex="0"></div>
+    </section>
+    <dialog id="publish" aria-labelledby="publishTitle">
+      <h2 id="publishTitle">Publish your list</h2>
+      <p id="publishText"></p>
+      <div id="publishOwn"></div>
+      <p id="publishNotice" role="status"></p>
+      <div class="actions">
+        <button type="button" class="main" id="publishGo">Publish</button
+        ><button type="button" id="publishClose">Close</button>
+      </div>
+    </dialog>
+    <section id="start" hidden>
+      <h1>Full BBC block</h1>
+      <p id="hint">
+        <b id="toBlock"></b> TikTok accounts to block. Anyone already blocked is left out.
+      </p>
+      <div id="newer" hidden>
+        <span id="newerText"></span><button type="button" id="updateApp">Update now</button>
+      </div>
+      <div id="newOnes" hidden>
+        <h2 id="newTitle"></h2>
+        <div id="newList"></div>
+      </div>
+      <label class="check" id="optionalLine"
+        ><input type="checkbox" id="optional" /><span
+          >Also block outside companies that work with the BBC<small
+            id="optionalHelp"
+          ></small></span
+      ></label>
+      <label class="check" id="followLine" hidden
+        ><input type="checkbox" id="follow" /><span
+          >Follow <span id="followName"></span> on TikTok when the block finishes<small
+            >Once only. You can unfollow at any time.</small
+          ></span
+        ></label
+      >
+      <label class="check" id="reportLine" hidden
+        ><input type="checkbox" id="report" /><span
+          >Count me as a user<small
+            >Sends one anonymous line, once, when a block or an undo finishes. No name, TikTok
+            account or list.</small
+          ></span
+        ></label
+      >
+      <div class="actions">
+        <button class="main" id="block" onclick="choose(1)">Block them all</button
+        ><button id="undo" onclick="choose(2)">Undo</button
+        ><button id="signOut" onclick="signOut()" hidden>Sign out</button>
+      </div>
+      <small id="signState" role="status"></small>
+      <small id="listNote" role="status"></small>
+      <details id="history" hidden>
+        <summary>Last run log</summary>
+        <textarea
+          class="logText"
+          id="lastReport"
+          aria-label="Last run log"
+          spellcheck="false"
+          readonly
+        ></textarea>
+        <button id="copyLast" onclick="copyLog(this)">Copy log</button>
+      </details>
+    </section>
+    <section id="work" hidden>
+      <div id="runHeader" class="line">
+        <h1 id="heading">Sign in to TikTok</h1>
+        <span id="accountNote" hidden></span>
+        <div id="activityPulse" hidden>
+          <span id="activeCount"></span>
+          <div id="lights" aria-hidden="true"></div>
+        </div>
+      </div>
+      <p id="info">Sign in on the TikTok tab. You come back here by yourself.</p>
+      <div id="tabStrip" hidden>
+        <strong
+          ><svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="7" width="14" height="14" rx="2" />
+            <path d="M7 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2M3 11h14" /></svg
+          ><b id="openTabs">0</b><span id="tabTitle">TikTok tabs open</span></strong
+        >
+        <span id="tabDetail"></span>
+      </div>
+      <div id="verifyBox" role="status" hidden>
+        <span id="verifyText"></span>
+        <button id="showTikTok" onclick="window.wanted = 'next'">Solve it</button>
+      </div>
+      <div id="stopped" role="alert" hidden>
+        <strong>STOPPED</strong>
+        <p id="stopWhy"></p>
+        <small id="stopNote"></small
+        ><button id="carryOn" class="main" onclick="carryOn()">Carry on</button>
+      </div>
+      <div id="alert" role="alert"></div>
+      <div id="holdBox" role="status" hidden>
+        <span id="holdLeft"></span
+        ><strong>The internet connection dropped. It starts again by itself.</strong>
+        <p id="holdWhy"></p>
+      </div>
+      <div id="runGrid">
+        <div id="liveView" hidden>
+          <h2>Monitor · click a window to use it</h2>
+          <div id="tiles"></div>
+        </div>
+        <div id="runSide">
+          <div id="meter" hidden>
+            <div id="overall">
+              <div id="bigNumbers">
+                <div>
+                  <div id="progressLabel">Profiles processed</div>
+                  <div id="count"><b id="processed">0</b><span id="of"></span></div>
+                </div>
+                <div id="times">
+                  <div class="mini" id="timeLabel">Est. remaining</div>
+                  <b id="eta">—</b>
+                </div>
+              </div>
+              <div
+                id="overallBar"
+                role="progressbar"
+                aria-label="Profiles processed"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              >
+                <i id="pctFill"></i>
+              </div>
+              <div id="meta">
+                <span id="percent"></span><span id="batchLabel"></span><span id="elapsed"></span>
+              </div>
+            </div>
+          </div>
+          <div id="totals" hidden></div>
+          <div id="log" hidden>
+            <div class="line">
+              <h2 id="logNow"></h2>
+              <span id="logCount"></span>
+            </div>
+            <div id="logList"></div>
+            <div id="logDone"></div>
+            <p id="logNext"></p>
+          </div>
+          <details id="activity" hidden>
+            <summary>Technical log</summary>
+            <div id="notes"></div>
+          </details>
+        </div>
+      </div>
+      <div id="review" hidden>
+        <strong id="account"></strong>
+        <p id="impact"></p>
+        <button class="main" id="approve" onclick="approveChange()"></button>
+      </div>
+      <div id="recover" hidden>
+        <p id="recoveryText"></p>
+        <div class="actions">
+          <button onclick="answer(true)">Worker did it</button
+          ><button onclick="answer(false)">Keep it protected</button>
+        </div>
+      </div>
+      <small id="logout"></small>
+      <small id="saveState"></small>
+      <div class="actions" id="controls" hidden>
+        <button id="stop" onclick="cancelRun()">Stop safely</button
+        ><button id="copy" class="main" onclick="copyLog(this)" hidden>Copy log</button
+        ><button id="done" onclick="reset()" hidden>Back to actions</button>
+      </div>
+    </section>
+    <div id="copyStatus" role="status" aria-live="polite"></div>
+    <textarea
+      class="logText"
+      id="manualCopy"
+      aria-label="Select and copy the log"
+      spellcheck="false"
+      readonly
+      hidden
+    ></textarea>
+    <footer>
+      <span>EACH ACCOUNT KEEPS ITS OWN HISTORY</span
+      ><span id="uploads">LOCAL HISTORY · NO UPLOADS</span>
+    </footer>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id);
+    let copyVersion = 0,
+      rosterSize = 0;
+    function clearCopy() {
+      copyVersion++;
+      el("manualCopy").hidden = true;
+      el("manualCopy").value = "";
+      el("copyStatus").textContent = "";
+    }
+    function rememberLog(text) {
+      clearCopy();
+      el("lastReport").value = text;
+      el("history").open = false;
+      el("history").hidden = !text;
+    }
+    async function copyLog(button) {
+      clearCopy();
+      const text = el("lastReport").value,
+        version = copyVersion;
+      if (!text) return;
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch {}
+      if (version !== copyVersion) return;
+      if (!copied) {
+        const field = el("manualCopy");
+        field.value = text;
+        field.hidden = false;
+        field.focus();
+        field.select();
+        try {
+          copied = document.execCommand("copy");
+        } catch {}
+        if (copied) {
+          field.hidden = true;
+          field.value = "";
+          button.focus();
+        }
+      }
+      el("copyStatus").textContent = copied
+        ? "Log copied to clipboard."
+        : "Automatic copy unavailable. Press Ctrl+C or ⌘C to copy the selected log.";
+    }
+    window.requested = null;
+    window.cancelled = false;
+    window.recovery = null;
+    let holdTimer = 0;
+    function holdRun(why, seconds, s) {
+      window.holding = true;
+      el("holdWhy").textContent = "Nothing is broken and your blocks are saved. " + why;
+      paint(s);
+      el("heading").textContent = "Paused";
+      el("info").textContent = "Nothing is being sent to TikTok during the wait.";
+      el("holdBox").hidden = false;
+      const end = Date.now() + seconds * 1000;
+      const tick = () => {
+        const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+        el("holdLeft").textContent =
+          Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+      };
+      clearInterval(holdTimer);
+      tick();
+      holdTimer = setInterval(tick, 500);
+    }
+    function endHold(s) {
+      window.holding = false;
+      clearInterval(holdTimer);
+      el("holdBox").hidden = true;
+      if (s) paint(s);
+    }
+    window.wanted = null;
+    window.here = false;
+    addEventListener("pointermove", () => {
+      window.here = true;
+    });
+    addEventListener("pointerdown", () => {
+      window.here = true;
+    });
+    function takeWanted() {
+      const w = [window.wanted, window.here];
+      window.wanted = null;
+      window.here = false;
+      return w;
+    }
+    function needsYou(asking, behind) {
+      el("verifyBox").hidden = !asking;
+      el("verifyText").textContent =
+        "Puzzle challenge - click to solve. " +
+        (behind
+          ? (behind === 1 ? "1 more window is" : behind + " more windows are") +
+            " waiting for this one. "
+          : "") +
+        "The others are carrying on.";
+    }
+    function openTile(i) {
+      window.wanted = i;
+    }
+    function tileClosed(i) {
+      const tile = el("tiles").children[i];
+      if (tile) tile.querySelector("span").textContent = "This window has finished and closed";
+    }
+    const tileStates = {
+      opening: ["Opening", "busy"],
+      ready: ["Ready", "busy"],
+      waiting: ["Not opened yet", ""],
+      blocking: ["Blocking", "busy"],
+      unblocking: ["Unblocking", "busy"],
+      checking: ["Checking again", "busy"],
+      puzzle: ["Puzzle challenge - click to solve", "needs"],
+      person: ["Needs you - click to open", "needs"],
+      queued: ["Waiting for the puzzle in the other window", ""],
+      solved: ["Solved - press X to dock it", "good"],
+      yours: ["Yours - press X to dock it", "busy"],
+      refused: ["Refused by TikTok", "bad"],
+      resting: ["Not in use", ""],
+      blocked: ["Blocked", "good"],
+      unblocked: ["Unblocked", "good"],
+      already: ["Already done", "good"],
+      skipped: ["Skipped", "bad"],
+      retry: ["Will try again", "bad"],
+      failed: ["Failed", "bad"],
+      unconfirmed: ["Not confirmed yet", "bad"],
+    };
+    function startTiles(n, keep) {
+      el("liveView").hidden = !n;
+      const have = keep ? el("tiles").childElementCount : 0;
+      if (!have) el("tiles").replaceChildren();
+      el("tiles").append(
+        ...Array.from({ length: Math.max(0, n - have) }, (_, k) => {
+          const i = have + k;
+          const tile = document.createElement("button"),
+            img = document.createElement("img"),
+            text = document.createElement("div");
+          tile.className = "tile";
+          tile.onclick = () => openTile(i);
+          img.alt = "";
+          img.hidden = true;
+          text.append(
+            document.createElement("b"),
+            document.createElement("span"),
+            document.createElement("small"),
+          );
+          tile.append(img, text);
+          return tile;
+        }),
+      );
+    }
+    function paintTile(i, handle, state, why, picture, reason) {
+      const tile = el("tiles").children[i];
+      if (!tile) return;
+      const [text, kind] = tileStates[state] || [state, ""];
+      tile.className = "tile " + kind;
+      tile.hidden = state === "resting";
+      const because = tile.querySelector("small");
+      because.textContent = reason || "";
+      because.title = reason || "";
+      tile.querySelector("b").textContent = handle ? "@" + handle : "—";
+      tile.querySelector("span").textContent = why ? text + " · " + why : text;
+      const img = tile.querySelector("img");
+      if (picture) {
+        img.src = "data:image/jpeg;base64," + picture;
+        img.alt = "TikTok page for @" + handle;
+        img.hidden = false;
+      }
+    }
+    function stopTiles() {
+      for (const tile of el("tiles").children) tile.disabled = true;
+      for (const tile of el("tiles").querySelectorAll(".busy,.needs")) {
+        tile.className = "tile";
+        tile.querySelector("span").textContent = "Stopped before a result";
+      }
+    }
+    function showAccount(handle, text) {
+      el("accountNote").textContent = "@" + handle + " · " + text;
+      el("accountNote").hidden = false;
+    }
+    function signOut() {
+      if (window.controller && !window.requested) {
+        el("signOut").disabled = true;
+        window.requested = { op: "signout" };
+      }
+    }
+    function signedOut(text) {
+      window.requested = null;
+      el("signOut").disabled = false;
+      el("signOut").hidden = true;
+      el("signState").textContent = text;
+    }
+    function countLeft() {
+      const list = selection();
+      const done = list.filter((p) => blockedHandles.has(p.handle)).length;
+      const extra = [...savedProfiles.values()].filter((p) => p.optional).length;
+      el("toBlock").textContent = managerReady ? list.length - done : rosterSize;
+      el("optionalLine").hidden = !extra;
+      el("optionalHelp").textContent =
+        "Adds " + extra + " more, in each category after the main ones.";
+    }
+    function selection() {
+      return [...savedProfiles.values()].filter((p) => el("optional").checked || !p.optional);
+    }
+    let blockedHandles = new Set();
+    function setBlocked(handles) {
+      blockedHandles = new Set(handles);
+      countLeft();
+    }
+    el("optional").onchange = countLeft;
+    let ending = {};
+    function setEnding(e) {
+      ending = e;
+      el("followLine").hidden = !e.account;
+      el("followName").textContent = "@" + e.account;
+      el("follow").checked = e.follow;
+      el("reportLine").hidden = !e.counter;
+      el("report").checked = e.report;
+      el("uploads").textContent = e.counter
+        ? "LOCAL HISTORY · ANONYMOUS COUNT ONLY"
+        : "LOCAL HISTORY · NO UPLOADS";
+    }
+    function setList(list) {
+      el("listNote").textContent = list.note;
+      el("newer").hidden = !list.newer;
+      el("newerText").textContent = "Version " + list.newer + " of the app is out.";
+      el("newOnes").hidden = !list.new.length;
+      el("newTitle").textContent =
+        plural(list.new.length, "new account") +
+        " since your last block. Untick any you want to leave out.";
+      el("newList").replaceChildren(
+        ...list.new.map((p) => {
+          const line = document.createElement("label"),
+            tick = document.createElement("input"),
+            text = document.createElement("span"),
+            name = document.createElement("strong"),
+            why = document.createElement("small");
+          line.className = "check";
+          tick.type = "checkbox";
+          tick.checked = !offList.includes(p.handle);
+          tick.dataset.handle = p.handle;
+          tick.onchange = async () => {
+            if (
+              !(await sendChange({
+                action: tick.checked ? "restore" : "remove",
+                handles: [p.handle],
+              }))
+            )
+              tick.checked = !tick.checked;
+          };
+          name.textContent = (p.name ? p.name + " " : "") + "@" + p.handle;
+          why.textContent = p.reason + (p.since ? " · since " + p.since : "");
+          if (p.source) {
+            const link = document.createElement("a");
+            link.href = p.source;
+            link.target = "_blank";
+            link.rel = "noreferrer";
+            link.textContent = "Source";
+            why.append(" · ", link);
+          }
+          text.append(name, why);
+          line.append(tick, text);
+          return line;
+        }),
+      );
+    }
+    el("updateApp").onclick = () => {
+      if (window.controller && !window.requested) {
+        el("updateApp").disabled = true;
+        el("newerText").textContent = "Closing to install it. The app opens again by itself.";
+        window.requested = { op: "update" };
+      }
+    };
+    let lastOp = 1,
+      lastOnly = null;
+    function stoppedBox(why, note, again = true) {
+      el("stopped").hidden = !why;
+      el("stopWhy").textContent = why;
+      el("stopNote").textContent = note || "";
+      el("carryOn").hidden = !again;
+    }
+    function carryOn() {
+      const op = lastOp,
+        only = lastOnly;
+      reset();
+      choose(op, only);
+    }
+    function crashed() {
+      el("start").hidden = true;
+      el("work").hidden = false;
+      el("mainNav").hidden = true;
+      window.completed = true;
+      el("stop").hidden = true;
+      el("done").hidden = false;
+      el("heading").textContent = "Stopped";
+      el("info").textContent = "";
+      stoppedBox(
+        "The app crashed and has started itself again.",
+        "Everything blocked so far is saved. You need to sign in again.",
+      );
+    }
+    function resumeView(r) {
+      window.requested = r;
+      window.completed = false;
+      lastOp = r.op;
+      lastOnly = r.only || null;
+      el("mainNav").hidden = true;
+      el("start").hidden = true;
+      el("work").hidden = false;
+    }
+    function choose(op, only = null) {
+      if (!window.controller || window.requested || saving || searching) return;
+      el("mainNav").hidden = true;
+      window.completed = false;
+      el("accountNote").hidden = true;
+      clearCopy();
+      lastOp = op;
+      lastOnly = only;
+      stoppedBox("");
+      clearLog();
+      if (op === 1 && !only) el("newOnes").hidden = true;
+      window.requested = {
+        op,
+        scope: "all",
+        optional: el("optional").checked,
+        skipDone: true,
+        ...(only ? { only } : {}),
+        ...(ending.account ? { follow: el("follow").checked } : {}),
+        ...(ending.counter ? { report: el("report").checked } : {}),
+      };
+      paint({
+        status: "LOGIN",
+        op,
+        total: Number(el("toBlock").textContent) || 1,
+        unknown: op !== 1,
+        done: 0,
+        checked: 0,
+        changed: 0,
+        already: 0,
+        skipped: 0,
+        failed: 0,
+        uncertain: 0,
+        elapsed: 0,
+        eta: null,
+        groups: [],
+        tabs: 0,
+      });
+      el("start").hidden = true;
+      el("work").hidden = false;
+      el("signState").textContent = "";
+      el("heading").textContent = "Sign in to TikTok";
+      el("info").textContent =
+        "Sign in on the TikTok tab. Choose Use QR code if available. You come back here by yourself.";
+    }
+    function note(text) {
+      el("activity").hidden = false;
+      let n = document.createElement("div");
+      n.textContent = text;
+      el("notes").appendChild(n);
+      el("notes").scrollTop = el("notes").scrollHeight;
+    }
+    function running() {
+      el("heading").textContent =
+        window.requested.op === 1 ? "Checking profiles" : "Checking prior blocks";
+      el("info").textContent = "";
+    }
+    function review(handle, op) {
+      window.approved = false;
+      el("heading").textContent = "Check your account";
+      el("info").textContent =
+        "TikTok sign-in confirmed. Only @bbc is in this test. This prompt expires in 3 minutes.";
+      el("account").textContent = "Signed in as @" + handle;
+      el("impact").textContent =
+        op === 1
+          ? "@bbc is currently unblocked. Blocking can remove a follow. Undo cannot restore it."
+          : "This worker blocked @bbc. Confirm to remove that block.";
+      el("approve").textContent = op === 1 ? "Block @bbc" : "Unblock @bbc";
+      el("stop").textContent = "Sign out without changes";
+      el("review").hidden = false;
+    }
+    function clearReview() {
+      el("account").textContent = "";
+      el("review").hidden = true;
+      el("stop").textContent = "Stop safely";
+    }
+    function approveChange() {
+      if (el("review").hidden || window.cancelled) return;
+      clearReview();
+      window.approved = true;
+      running();
+    }
+    function cancelRun() {
+      window.cancelled = true;
+      clearReview();
+      el("stop").disabled = true;
+      el("stop").textContent = "Stopping safely…";
+    }
+    function ask(handle) {
+      window.recovery = null;
+      el("recoveryText").textContent =
+        "A previous run stopped while blocking @" +
+        handle +
+        ". The account is now blocked. Did this worker make the change? If unsure, keep it protected.";
+      el("recover").hidden = false;
+    }
+    function answer(x) {
+      window.recovery = x;
+      el("recover").hidden = true;
+    }
+    function result(s) {
+      endHold();
+      el("signOut").hidden = !s.signedIn;
+      if (managerReady) {
+        showManager(false);
+        el("mainNav").hidden = true;
+      }
+      needsYou(0);
+      clearReview();
+      window.approved = false;
+      rememberLog(s.report || "");
+      el("copy").hidden = !s.report;
+      el("saveState").classList.toggle("warning", s.saved === false);
+      el("saveState").textContent =
+        s.saved === false
+          ? "Could not save the full log. Copy it before closing."
+          : s.saved
+            ? "Log saved locally. No sign-in details included."
+            : "";
+      el("stop").hidden = true;
+      el("done").hidden = false;
+      el("recover").hidden = true;
+      const early = !!s.error || s.status === "FAILED" || s.status === "CANCELLED";
+      const left = Math.max(0, (s.progress?.total || 0) - (s.progress?.done || 0));
+      el("heading").textContent = early ? "Stopped" : "Finished";
+      el("info").textContent = early
+        ? ""
+        : "You reached the end of the list." +
+          (s.failed || s.unresolved_count
+            ? " Some profiles had a problem. Run it again to pick them up."
+            : "");
+      stoppedBox(
+        early ? s.error || "The run ended without giving a reason." : "",
+        (left ? left + " profiles left. " : "") +
+          (s.signedIn ? "You are still signed in." : "You need to sign in again."),
+      );
+      el("alert").textContent = "";
+      el("logout").textContent = s.logout || "";
+      if (!s.signedIn && s.logout) el("signState").textContent = s.logout;
+      window.completed = true;
+      if (s.progress) paint(s.progress);
+      if (managerReady && s.blocked) {
+        setBlocked(s.blocked);
+        if (s.lastBlocked) lastBlocked = new Set(s.lastBlocked);
+      }
+    }
+
+    function reset() {
+      stoppedBox("");
+      el("mainNav").hidden = !managerReady;
+      el("liveMini").textContent = "";
+      el("activityPulse").hidden = true;
+      el("tabStrip").hidden = true;
+      el("meter").hidden = true;
+      el("activity").hidden = true;
+      startTiles(0);
+      clearLog();
+      el("pctFill").style.width = "0%";
+      el("signal").textContent = "TIKTOK / LOCAL";
+      el("signal").classList.remove("live", "waiting");
+      clearCopy();
+      el("copy").hidden = true;
+      el("saveState").textContent = "";
+      window.requested = null;
+      window.cancelled = false;
+      window.recovery = null;
+      el("work").hidden = true;
+      el("start").hidden = false;
+      for (const k of ["logout", "notes", "totals", "alert"]) el(k).replaceChildren();
+      el("done").hidden = true;
+      el("totals").hidden = true;
+      el("stop").hidden = false;
+      el("stop").disabled = false;
+      el("stop").textContent = "Stop safely";
+      window.completed = false;
+    }
+    const clock = (secs) =>
+      secs == null
+        ? "—"
+        : String(Math.floor(secs / 60)).padStart(2, "0") + ":" + String(secs % 60).padStart(2, "0");
+    const statuses = {
+      COMPLETE: "Run complete",
+      OPEN: "Check needed",
+      FAILED: "Run stopped",
+      PARTIAL: "Partial result",
+      CANCELLED: "Stopped",
+    };
+    window.controller = false;
+    function activateController(n, config) {
+      if (config) {
+        setupManagement(config);
+        if (config.ending) setEnding(config.ending);
+        if (config.list) setList(config.list);
+      }
+      rosterSize = n;
+      countLeft();
+      window.controller = true;
+      el("start").hidden = false;
+      el("work").hidden = true;
+      el("controls").hidden = false;
+      el("signal").textContent = "TIKTOK / LOCAL";
+    }
+    let logged = 0;
+    const boxes = {},
+      resultRows = {};
+    const outcomes = {
+      changed: ["✓", "Blocked"],
+      already: ["✓", "Already blocked"],
+      skipped: ["–", "Skipped"],
+      failed: ["✕", "Failed"],
+      uncertain: ["?", "Not confirmed"],
+      pending: ["↻", "Trying again at the end"],
+    };
+    function clearLog() {
+      logged = 0;
+      el("log").hidden = true;
+      for (const o of [boxes, resultRows]) for (const k in o) delete o[k];
+      for (const k of ["logNow", "logCount", "logList", "logDone", "logNext"])
+        el(k).replaceChildren();
+    }
+    function boxFor(code) {
+      return (boxes[code] ||= document.createElement("div"));
+    }
+    function logResults(from, rows) {
+      if (from !== logged) return;
+      logged += rows.length;
+      for (const [code, handle, state, why] of rows) {
+        const row = (resultRows[handle] ||= document.createElement("div"));
+        const [mark, text] = outcomes[state],
+          undo = lastOp === 2;
+        row.className = "result " + state;
+        row.replaceChildren(
+          ...[
+            ["em", mark],
+            ["strong", "@" + handle],
+            [
+              "em",
+              undo && state === "changed"
+                ? "Unblocked"
+                : undo && state === "already"
+                  ? "Not blocked"
+                  : text,
+            ],
+            ["span", why],
+          ].map(([tag, words]) => {
+            const n = document.createElement(tag);
+            n.textContent = words;
+            return n;
+          }),
+        );
+        row.title = why;
+        const box = boxFor(code),
+          list = box.parentElement === el("logList") ? el("logList") : box,
+          reading = list.scrollTop > 8,
+          before = list.scrollHeight;
+        box.prepend(row);
+        if (reading) list.scrollTop += list.scrollHeight - before;
+      }
+    }
+    function paintLog(groups, live, op) {
+      if (!groups.length) return;
+      el("log").hidden = false;
+      const now = live
+        ? groups.findLast((g) => g.begun && g.done < g.total) ||
+          groups.find((g) => g.done < g.total)
+        : null;
+      el("log").classList.toggle("finished", !now);
+      el("logNow").textContent = now
+        ? (op === 2 ? "Currently unblocking: " : "Currently scrubbing: ") + now.title
+        : live
+          ? "All done"
+          : "Results";
+      el("logCount").textContent = now ? now.done + " / " + now.total : "";
+      const box = now && boxFor(now.code);
+      if (!box) el("logList").replaceChildren();
+      else if (box.parentElement !== el("logList")) {
+        el("logList").replaceChildren(box);
+        el("logList").scrollTop = 0;
+      }
+      for (const g of groups) {
+        let fold = el("done-" + g.code);
+        if (g === now || (!g.begun && !boxes[g.code]?.childElementCount)) {
+          fold?.remove();
+          continue;
+        }
+        if (!fold) {
+          fold = document.createElement("details");
+          fold.id = "done-" + g.code;
+          const line = document.createElement("summary");
+          line.append(g.title, document.createElement("b"));
+          fold.append(line);
+          el("logDone").prepend(fold);
+        }
+        if (boxFor(g.code).parentElement !== fold) fold.append(boxFor(g.code));
+        fold.querySelector("b").textContent =
+          g.done === g.total
+            ? g.total + " done"
+            : g.done +
+              " / " +
+              g.total +
+              (live ? (g.code === "retry" ? " · waiting" : " · finishing") : "");
+      }
+      for (const fold of el("logDone").querySelectorAll("details"))
+        if (!groups.some((g) => fold.id === "done-" + g.code)) fold.remove();
+      const next = groups
+        .filter((g) => g !== now && !g.begun && g.code !== "retry")
+        .map((g) => g.title + " " + g.total);
+      el("logNext").textContent = next.length
+        ? (live ? "Next: " : "Not started: ") + next.join(" · ")
+        : "";
+      el("logNext").title = el("logNext").textContent;
+    }
+    function paint(s) {
+      const live = s.status === "RUNNING";
+      const opening = s.stage === "opening";
+      const count = opening ? s.checked : s.done;
+      const showingTabs = ["RUNNING", "CHECKING", "LOGIN"].includes(s.status);
+      el("tabStrip").hidden = !showingTabs && !s.peakTabs;
+      const open = showingTabs ? s.profilesOpen || 0 : s.tabs || 0;
+      el("openTabs").textContent = open;
+      el("tabTitle").textContent = open === 1 ? "tab working" : "tabs working";
+      el("tabDetail").textContent = showingTabs
+        ? s.signIn
+          ? "plus the sign-in tab"
+          : ""
+        : "Peak " + s.peakTabs + " tabs";
+      el("activityPulse").hidden = !live || !s.total;
+      if (live && managerReady) {
+        el("mainNav").hidden = false;
+        el("liveMini").textContent = count + "/" + s.total;
+      }
+      if (live) {
+        el("activeCount").textContent = s.active + " active";
+        if (el("lights").children.length !== s.width) {
+          el("lights").replaceChildren();
+          for (let i = 0; i < s.width; i++) {
+            const tick = document.createElement("i");
+            tick.style.setProperty("--delay", "-" + ((i * 53) % 180) / 100 + "s");
+            el("lights").append(tick);
+          }
+        }
+        Array.from(el("lights").children).forEach((tick, i) =>
+          tick.classList.toggle("on", i < s.active),
+        );
+      }
+      el("signal").textContent = live
+        ? "LIVE"
+        : s.status === "IDLE"
+          ? "TIKTOK / LOCAL"
+          : s.status === "OPEN"
+            ? "REVIEW"
+            : "LOCAL";
+      el("signal").classList.toggle("live", live);
+      if (!window.controller) {
+        el("work").hidden = false;
+        el("controls").hidden = true;
+        el("info").textContent = s.status === "IDLE" ? "Waiting for the local worker." : "";
+        el("heading").textContent =
+          statuses[s.status] ||
+          { IDLE: "Ready", LOGIN: "Waiting for sign-in", CHECKING: "Checking account" }[s.status] ||
+          "Working";
+      }
+      if (!s.total) {
+        if (!window.requested) {
+          el("meter").hidden = true;
+          el("totals").hidden = true;
+        }
+        return;
+      }
+      if (live) {
+        el("heading").textContent = opening
+          ? "Opening profiles"
+          : s.op === 1
+            ? "Blocking"
+            : "Unblocking";
+        el("info").textContent = opening
+          ? "All profiles are checked before the first change."
+          : s.why || "It runs on 3 to 5 tabs, whichever is faster.";
+      }
+      el("meter").hidden = false;
+      el("meter").classList.toggle("active", live);
+      const label = opening ? "Profiles checked" : "Profiles processed";
+      el("progressLabel").textContent = label;
+      el("overallBar").setAttribute("aria-label", label);
+      el("processed").textContent = count;
+      el("of").textContent = s.unknown ? "" : "/ " + s.total;
+      const pct = (100 * count) / s.total;
+      el("pctFill").style.width = pct + "%";
+      el("overallBar").setAttribute("aria-valuenow", Math.floor(pct));
+      el("percent").textContent = Math.floor(pct) + "%";
+      el("timeLabel").textContent = live
+        ? opening
+          ? "Est. to open"
+          : "Est. remaining"
+        : "Active time";
+      el("eta").textContent = live ? (s.eta == null ? "—" : clock(s.eta)) : clock(s.elapsed);
+      el("batchLabel").textContent = s.already ? s.already + " already blocked" : "";
+      el("elapsed").textContent = live
+        ? clock(s.elapsed) + " elapsed"
+        : s.total - count + (opening ? " unchecked" : " remaining");
+      paintLog(s.groups, live, s.op);
+      el("totals").hidden = false;
+      const totals = [
+        [s.changed, s.op === 1 ? "Blocked" : "Undone"],
+        [s.already, "Already set"],
+        [s.skipped, "Skipped"],
+        [(s.failed || 0) + s.uncertain, "Problems"],
+      ];
+      if (el("totals").childElementCount !== 4)
+        el("totals").innerHTML = "<div><b></b><span></span></div>".repeat(4);
+      totals.forEach(([n, name], i) => {
+        const row = el("totals").children[i];
+        row.firstChild.textContent = n;
+        row.firstChild.classList.toggle("issue", i === 3 && n > 0);
+        row.lastChild.textContent = name;
+      });
+    }
+    let silent = 0;
+    async function poll() {
+      try {
+        if (!window.controller || (window.requested && !window.completed)) {
+          const version = window.requested;
+          const response = await fetch("progress", {
+            cache: "no-store",
+            signal: AbortSignal.timeout(4000),
+          });
+          if (!response.ok) throw Error();
+          const s = await response.json();
+          if (silent >= 5 && window.controller) stoppedBox("");
+          silent = 0;
+          if (
+            !window.controller ||
+            (version === window.requested &&
+              version &&
+              !window.holding &&
+              !window.completed &&
+              ["LOGIN", "CHECKING", "RUNNING"].includes(s.status))
+          )
+            paint(s);
+        }
+      } catch {
+        if (!window.controller) {
+          el("signal").classList.remove("live");
+          el("signal").textContent = "OFFLINE";
+        } else if (++silent === 5) {
+          stopTiles();
+          stoppedBox(
+            "The app has stopped answering.",
+            "Everything blocked so far is saved. If this stays here, close this window and open START.cmd again.",
+            false,
+          );
+        }
+      }
+      setTimeout(poll, 400);
+    }
+    addEventListener("keydown", (e) => {
+      if (
+        window.controller &&
+        window.requested &&
+        (e.key === "F5" || (e.ctrlKey && e.key.toLowerCase() === "r"))
+      )
+        e.preventDefault();
+    });
+    if (location.protocol === "http:") poll();
+  </script>
+</html>
