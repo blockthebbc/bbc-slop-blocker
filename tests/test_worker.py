@@ -793,7 +793,13 @@ class WebFixture:
         follow = (
             '<button data-e2e="follow-button">Following</button>'
             if handle in self.follows
-            else '<button data-e2e="follow-button" onclick="follow(this)">Follow</button>'
+            else f'<button data-e2e="follow-button" aria-label="Follow {user.name}" onclick="follow(this)">Follow</button>'
+        )
+        suggested = (
+            """<div><button data-e2e="follow-button" aria-label="Follow Someone Else"
+            onclick="fetch('/__fixture_follow',{method:'POST',body:'wrong'})">Follow</button></div>"""
+            if handle == "theblocker"
+            else ""
         )
         visit = sum(h == handle for h, _, _ in self.seen)
         prompt = ""
@@ -810,13 +816,14 @@ class WebFixture:
         <script>if(localStorage.getItem("mock-account")!=="tester")document.querySelector("a").remove()</script>
         <button {"hidden" if self.no_menu else ""} data-e2e="nav-more-menu" onclick="document.querySelector('#log').hidden=false">More</button>
         <button hidden id="log" onclick="document.body.innerHTML='<button>Log in</button>'">Log out</button>
-        <main id="main-content-others_homepage"><div><h1 data-e2e="user-title">{user.name}</h1>
+        <main id="main-content-others_homepage"><section><div><h1 data-e2e="user-title">{user.name}</h1>
         <h2 data-e2e="user-subtitle">{handle}</h2>{cue}</div>
         {prompt}
         <button aria-label="Actions" data-e2e="user-more" aria-expanded="false"
         onclick="if(performance.now()<{2500 if handle in self.slow_menus else 0})return;this.setAttribute('aria-expanded','true');document.querySelector('#options').hidden=false">...</button>
         <button aria-label="Actions" onclick="throw Error('wrong actions')">...</button>
-        {button.replace("<button", '<button aria-label="Following"', 1).replace("Unblock<", "Unblock <svg></svg><") if verb == "Unblock" else follow}
+        {button.replace("<button", '<button aria-label="Following"', 1).replace("Unblock<", "Unblock <svg></svg><") if verb == "Unblock" else follow}</section>
+        {suggested}
         <div data-e2e="user-more" id="options" role="dialog" hidden><button>Report</button>{button}</div>
         <div data-e2e="block-popup" hidden id="confirm"><span data-e2e="block-popup-title">
         {verb} @{"bbcnews" if self.wrong_title else handle} ({user.name})?</span>
@@ -832,7 +839,7 @@ class WebFixture:
         async function follow(button) {{
           if ({json.dumps(self.dead_follow)}) return;
           await fetch('/__fixture_follow', {{method:'POST', body:'{handle}'}});
-          button.textContent='Following';
+          button.textContent='';button.ariaLabel='Following';
         }}
         async function sendChange() {{
           await fetch('{"/api/user/block/" if self.answer is not None else "/__fixture_effect"}',{{method:'POST',headers:{{'content-type':'application/json'}},
@@ -876,6 +883,7 @@ class BrowserTests(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(self.state.__exit__, None, None, None)
         self.panel = await Panel.open(self.browser, db=self.db)
         self.addAsyncCleanup(self.panel.context.close)
+        await self.panel.page.evaluate("ending.ask = false")
 
     async def operate(
         self,
@@ -891,6 +899,10 @@ class BrowserTests(unittest.IsolatedAsyncioTestCase):
         if await page.locator("#done").is_visible():
             await page.locator("#done").click()
         await page.locator("#" + verb).click()
+        if self.opt_in is not None and await page.locator("#optIn").is_visible():
+            self.assertFalse(await page.locator("#follow").is_checked())
+            await page.locator("#follow").set_checked(self.opt_in)
+            await page.click("text=Start blocking")
         request = await self.panel.wait()
         self.assertEqual(request["scope"], "all")
         self.assertNotIn("batch", request)
@@ -974,13 +986,15 @@ class BrowserTests(unittest.IsolatedAsyncioTestCase):
         self.fixture.profiles[self.last] = Profile(
             self.last, "123456", log.targets(self.db, None, 1, "all")[-1]["display_name"], True
         )
+        self.enterContext(mock.patch.object(self, "opt_in", True))
         await self.panel.page.evaluate("e=>setEnding(e)", self.panel.ending.choices())
+
+    opt_in = False
 
     async def test_nothing_is_offered_or_sent_until_the_settings_are_filled(self):
         self.enterContext(mock.patch.multiple(settings, FOLLOW="", REPORT_URL=""))
         await self.panel.page.evaluate("e=>setEnding(e)", self.panel.ending.choices())
         page = self.panel.page
-        self.assertFalse(await page.locator("#followLine").is_visible())
         self.assertFalse(await page.locator("#reportLine").is_visible())
         self.assertIn("NO UPLOADS", await page.inner_text("#uploads"))
         with mock.patch("bbc_slop_blocker.finish.send") as send:
@@ -988,12 +1002,17 @@ class BrowserTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r["error"], "", r["report"])
         send.assert_not_called()
         self.assertFalse(self.fixture.follows)
+        self.assertFalse(await page.locator("#optIn").is_visible())
 
     async def test_finished_block_follows_and_counts_once(self):
         url, replies, rows = await self.counter()
         await self.finishing(url)
         page = self.panel.page
-        self.assertTrue(await page.locator("#follow").is_checked())
+        await page.click("#block")
+        self.assertFalse(await page.locator("#follow").is_checked())
+        await page.locator("#follow").check()
+        await page.click("#optIn >> text=Cancel")
+        self.assertIsNone(await page.evaluate("window.requested"))
         self.assertTrue(await page.locator("#report").is_checked())
         self.assertIn("ANONYMOUS COUNT ONLY", await page.inner_text("#uploads"))
         replies.append(500)
@@ -1018,14 +1037,27 @@ class BrowserTests(unittest.IsolatedAsyncioTestCase):
         url, _, rows = await self.counter()
         await self.finishing(url)
         page = self.panel.page
-        await page.locator("#follow").uncheck()
+        self.opt_in = False
         await page.locator("#report").uncheck()
         r = await self.operate("block", "all", start_at=self.last)
         self.assertEqual(r["error"], "", r["report"])
         self.assertFalse(self.fixture.follows)
         self.assertEqual(rows(), [])
         again = Finish(Path(self.state_dir)).choices()
-        self.assertEqual((again["follow"], again["report"]), (False, False))
+        self.assertEqual((again["ask"], again["follow"], again["report"]), (False,) * 3)
+        await self.operate("undo", "all")
+        await page.locator("#done").click()
+        await page.click("#block")
+        self.assertFalse(await page.locator("#optIn").is_visible())
+        self.assertIs((await self.panel.wait())["follow"], False)
+
+    async def test_an_older_ticked_setting_is_not_an_opt_in(self):
+        path = Path(self.state_dir) / "finish.json"
+        path.write_text('{"follow": true, "report": false, "followed": ["x"], "reported": []}')
+        saved = Finish(Path(self.state_dir))
+        self.assertTrue(saved.choices()["ask"])
+        self.assertFalse(saved.choices()["follow"] or saved.choices()["report"])
+        self.assertEqual(saved.data["followed"], ["x"])
 
     async def test_a_stopped_run_neither_follows_nor_counts(self):
         url, _, rows = await self.counter()

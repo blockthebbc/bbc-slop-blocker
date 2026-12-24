@@ -19,7 +19,13 @@ DIRECTIONS = {True: "block", False: "unblock"}
 class Finish:
     def __init__(self, folder):
         self.path = folder / NAME
-        self.data = {"follow": True, "report": True, "followed": [], "reported": []}
+        self.data = {
+            "asked": False,
+            "optin": False,
+            "report": True,
+            "followed": [],
+            "reported": [],
+        }
         with suppress(OSError, ValueError):
             saved = json.loads(self.path.read_text(encoding="utf-8"))
             for key, usual in list(self.data.items()):
@@ -36,14 +42,16 @@ class Finish:
         return {
             "account": settings.FOLLOW,
             "counter": bool(settings.REPORT_URL),
-            "follow": self.data["follow"],
+            "ask": bool(settings.FOLLOW) and not self.data["asked"],
+            "follow": self.data["optin"],
             "report": self.data["report"],
         }
 
     def choose(self, request):
-        for key in ("follow", "report"):
-            if isinstance(request.get(key), bool):
-                self.data[key] = request[key]
+        if isinstance(request.get("follow"), bool):
+            self.data.update(asked=True, optin=request["follow"])
+        if isinstance(request.get("report"), bool):
+            self.data["report"] = request["report"]
         self.save()
 
     async def after(self, site, owner, request, emit):
@@ -68,6 +76,7 @@ class Finish:
             if tab:
                 await shut(tab)
         self.data["followed"].append(owner)
+        self.data["optin"] = False
         self.save()
         await emit(f"Now following @{handle}." if fresh else f"Already following @{handle}.")
 

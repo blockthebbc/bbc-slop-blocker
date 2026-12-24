@@ -539,3 +539,24 @@ main:has(#management:not([hidden])) > footer {
 #management #openPublish {
   margin-left: auto;
 }
+#optIn {
+  width: min(94vw, 520px);
+  padding: 20px 24px;
+  border: 1px solid #4a5359;
+  border-radius: 14px;
+  background: #101318;
+  color: #f1f4f4;
+}
+#optIn::backdrop {
+  background: #000b;
+}
+#optIn h2 {
+  margin: 0 0 14px;
+  font-size: 22px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: inherit;
+}
+#optIn .actions {
+  margin-top: 18px;
+}

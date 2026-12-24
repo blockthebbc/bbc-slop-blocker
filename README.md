@@ -25,6 +25,7 @@ pip install https://github.com/blockthebbc/bbc-slop-blocker/archive/HEAD.zip
 - It visits each account on the list and presses TikTok's own Block button. Accounts you already block are left alone.
 - If TikTok asks for a check, the app waits for you to do it.
 - Your history stays on your computer. **Undo** takes back the blocks it made.
+- Before your first block it asks if you want to follow @blockthebbc. The box starts unticked, and it follows nobody unless you tick it.
 - It signs out of TikTok when a run ends.
 
 TikTok may limit accounts that use automated tools. Using this is your choice and your risk. The project has no connection to the BBC or TikTok.
@@ -66,7 +67,7 @@ Fill in `bbc_slop_blocker/settings.py` in your copy of the repo:
 | Setting | Meaning |
 | --- | --- |
 | `REPO` | Your repo as `owner/name`. The app gets its list and new versions from here |
-| `FOLLOW` | A TikTok handle people can choose to follow when their block finishes |
+| `FOLLOW` | A TikTok handle to offer people. A box asks once, before their first block, with its tick box empty. The app follows only if they tick it |
 | `REPORT_URL` | An https address that counts finished blocks. It gets `user=anon`, `count=1`, `status=success` and `direction`. Never put a password here |
 
 Leave a setting empty to switch that feature off.

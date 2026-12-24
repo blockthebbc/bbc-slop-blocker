@@ -19,6 +19,10 @@ CHALLENGE = (
     '[class*="captcha_verify"]:visible, [class*="secsdk-captcha"]:visible, '
     'iframe[src*="captcha"]:visible, [data-e2e="captcha"]:visible'
 )
+OWN_FOLLOW = (
+    'xpath=//*[@data-e2e="user-title"]/ancestor::*[.//*[@data-e2e="follow-button"]][1]'
+    '//*[@data-e2e="follow-button"]'
+)
 VERIFY_TEXT = re.compile(
     r"^(verify to continue|security verification|drag the (slider|puzzle)|"
     r"select (2|two) objects)\b",
@@ -889,15 +893,22 @@ class TikTok:
 
     async def follow(self, handle):
         profile = await self.load(handle)
-        buttons = self.page.locator('[data-e2e="follow-button"]:visible')
+        buttons = self.page.locator(OWN_FOLLOW).filter(visible=True)
         clicked, end = False, self.now() + self.timeout / 1000
         while self.now() < end:
             await self.check(profile.handle)
             button = await only(buttons, "Follow")
-            text = (await button.inner_text()).strip().casefold() if button else ""
-            if text in ("following", "friends", "requested"):
+            text = label = ""
+            if button:
+                label = " ".join((await button.get_attribute("aria-label") or "").split())
+                text = " ".join((await button.inner_text()).split()).casefold()
+                text = text or label.casefold()
+            if text.startswith(("following", "friends", "requested")):
                 return clicked
             if text in ("follow", "follow back") and not clicked:
+                named = re.sub(r"^follow( back)?\b", "", label, flags=re.IGNORECASE)
+                if named and normal(named) not in (normal(profile.name), profile.handle):
+                    raise Halt("The Follow button names a different account.")
                 await self.guard(profile)
                 await self.ready()
                 await button.click()

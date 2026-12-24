@@ -1287,6 +1287,20 @@
         ><button type="button" id="publishClose">Close</button>
       </div>
     </dialog>
+    <dialog id="optIn" aria-labelledby="optInTitle">
+      <h2 id="optInTitle">One thing before you start</h2>
+      <label class="check"
+        ><input type="checkbox" id="follow" /><span
+          >Follow <span id="followName"></span> on TikTok when the block finishes<small
+            >Your choice. It happens once, and you can unfollow at any time.</small
+          ></span
+        ></label
+      >
+      <div class="actions">
+        <button type="button" class="main" onclick="opted()">Start blocking</button
+        ><button type="button" onclick="el('optIn').close()">Cancel</button>
+      </div>
+    </dialog>
     <section id="start" hidden>
       <h1>Full BBC block</h1>
       <p id="hint">
@@ -1305,13 +1319,6 @@
             id="optionalHelp"
           ></small></span
       ></label>
-      <label class="check" id="followLine" hidden
-        ><input type="checkbox" id="follow" /><span
-          >Follow <span id="followName"></span> on TikTok when the block finishes<small
-            >Once only. You can unfollow at any time.</small
-          ></span
-        ></label
-      >
       <label class="check" id="reportLine" hidden
         ><input type="checkbox" id="report" /><span
           >Count me as a user<small
@@ -1675,9 +1682,7 @@
     let ending = {};
     function setEnding(e) {
       ending = e;
-      el("followLine").hidden = !e.account;
       el("followName").textContent = "@" + e.account;
-      el("follow").checked = e.follow;
       el("reportLine").hidden = !e.counter;
       el("report").checked = e.report;
       el("uploads").textContent = e.counter
@@ -1772,8 +1777,19 @@
       el("start").hidden = true;
       el("work").hidden = false;
     }
+    function opted() {
+      ending.ask = false;
+      ending.follow = el("follow").checked;
+      el("optIn").close();
+      choose(1);
+    }
     function choose(op, only = null) {
       if (!window.controller || window.requested || saving || searching) return;
+      if (op === 1 && !only && ending.ask) {
+        el("follow").checked = false;
+        el("optIn").showModal();
+        return;
+      }
       el("mainNav").hidden = true;
       window.completed = false;
       el("accountNote").hidden = true;
@@ -1789,7 +1805,7 @@
         optional: el("optional").checked,
         skipDone: true,
         ...(only ? { only } : {}),
-        ...(ending.account ? { follow: el("follow").checked } : {}),
+        ...(ending.account && op === 1 && !ending.ask ? { follow: ending.follow === true } : {}),
         ...(ending.counter ? { report: el("report").checked } : {}),
       };
       paint({

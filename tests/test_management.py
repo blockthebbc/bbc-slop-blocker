@@ -260,6 +260,7 @@ class BrowserManagementTests(unittest.IsolatedAsyncioTestCase):
         self.queries = []
         self.panel = await Panel.open(self.browser, db=self.db, search_setup=self.setup_search)
         self.addAsyncCleanup(self.panel.context.close)
+        await self.panel.page.evaluate("ending.ask = false")
         self.page = self.panel.page
         self.page.set_default_timeout(6000)
         self.errors = []
@@ -401,7 +402,7 @@ class BrowserManagementTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await other.locator(".blueTick").count(), 0)
         await row.locator("button").click()
         await self.said("Added @new_look")
-        self.assertEqual(await row.locator("button").inner_text(), "On the list")
+        await row.get_by_role("button", name="On the list").wait_for()
         entry = ledger.MINE.data["added"]["new_look"]
         self.assertEqual((entry["name"], entry["tick"]), ("New Look", True))
         await p.click("text=Show more")
