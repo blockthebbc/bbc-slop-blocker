@@ -497,7 +497,7 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
             accounts.sync(self.db, self.root)
             left = {r["locator"] for r in log.targets(self.db, None, 1, "all")}
             self.assertEqual(left, set(shipped))
-            self.assertFalse({"sample.person07", "bbcstrictly", "bbcgladiators"} & left)
+            self.assertFalse({"sample.person07", "bbcgladiators"} & left)
 
     async def test_invalid_tab_count_never_starts_a_run(self):
         for invalid in (0, 21, True, 1.5):

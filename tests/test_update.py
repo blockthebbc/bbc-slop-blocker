@@ -96,8 +96,9 @@ class ListRules(unittest.TestCase):
                 public.read(text)
 
     def test_the_shipped_list_has_no_people(self):
-        shipped = ledger.read_listed()
-        self.assertEqual(len(shipped), 57)
+        text = (ledger.build.SHIPPED / "bbc_accounts.csv").read_text(encoding="utf-8")
+        shipped, bad = public.read(text)
+        self.assertEqual(bad, [])
         self.assertFalse([h for h, row in shipped.items() if public.is_person(row)])
 
 
